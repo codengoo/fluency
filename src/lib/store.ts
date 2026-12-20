@@ -4,7 +4,7 @@
 import { useSyncExternalStore } from 'react'
 import { get, set } from 'idb-keyval'
 import { KEY_RE, RECORD_KINDS, type SyncResponse, type WireRecord } from '@shared/sync'
-import { RETIRED_SEED_IDS, seedRecords } from './seed'
+import { RETIRED_SEEDS, seedRecords } from './seed'
 import type { JaWord, Reading, Rec, SyncStatus, Topic, Word } from './types'
 
 const DB_KEY = 'fluency.db'
@@ -157,10 +157,10 @@ export async function init() {
  * (updatedAt = 1) kể cả bản đang nằm trên server mà máy này chưa kéo về, nhưng thua mọi chỉnh sửa thật.
  */
 function retireSeeds() {
-  for (const id of RETIRED_SEED_IDS) {
+  for (const { id, kind } of RETIRED_SEEDS) {
     const cur = recs.get(id)
     if (cur && (cur.deleted || cur.updatedAt > 1)) continue
-    recs.set(id, { ...(cur ?? { id, kind: 'reading' }), deleted: true, updatedAt: 2 } as Rec)
+    recs.set(id, { ...(cur ?? { id, kind }), deleted: true, updatedAt: 2 } as Rec)
     dirty.add(id)
   }
 }

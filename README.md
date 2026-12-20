@@ -12,7 +12,7 @@ Học ngoại ngữ cá nhân (PWA). Mở là dùng, không cần đăng nhập,
 
 ### Tiếng Nhật
 
-- Từ vựng: chữ viết (kanji / kana), cách đọc kana (từ toàn kana tự điền), romaji tự sinh (Hepburn), nghĩa, câu ví dụ, ghi chú; nhóm theo chủ đề riêng (sổ mới có sẵn "Chào hỏi", "Số đếm 1–10").
+- Từ vựng: chữ viết (kanji / kana), cách đọc kana (từ toàn kana tự điền), romaji tự sinh (Hepburn), nghĩa, câu ví dụ, ghi chú; nhóm theo chủ đề riêng (sổ có sẵn 2 chủ đề trống "Chào hỏi", "Số đếm 1–10" để tự thêm từ).
 - Ghi nhớ: Flashcard / Nghe & chọn (dùng chung với tiếng Trung), đọc to bằng giọng ja-JP của máy (đọc theo kana).
 - Luyện viết theo nét cả kanji lẫn kana, thứ tự nét chuẩn Nhật. Dữ liệu nét: [AnimCJK](https://github.com/parsimonhi/animCJK) (svgsJa / svgsJaKana, Arphic PL), tải từng chữ qua jsDelivr, chuyển sang định dạng Hanzi Writer trên máy (`src/lib/strokes.ts`).
 - Bảng chữ cái hiragana / katakana: chạm chữ để nghe và tập viết, ôn chữ cái bằng Flashcard / Nghe & chọn.
