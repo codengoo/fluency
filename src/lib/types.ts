@@ -15,9 +15,29 @@ export interface Word {
   deleted?: boolean
 }
 
+/** Từ vựng tiếng Nhật. */
+export interface JaWord {
+  id: string
+  kind: 'jword'
+  /** Chữ viết: kanji / kana (vd. 食べる). */
+  term: string
+  /** Cách đọc bằng kana (vd. たべる); romaji tự sinh khi hiện. */
+  reading: string
+  meaning: string
+  example: string
+  exampleReading: string
+  exampleMeaning: string
+  note?: string
+  topicIds: string[]
+  createdAt: number
+  updatedAt: number
+  deleted?: boolean
+}
+
+/** Chủ đề: 'topic' cho tiếng Trung, 'jtopic' cho tiếng Nhật (hai module không lẫn chủ đề của nhau). */
 export interface Topic {
   id: string
-  kind: 'topic'
+  kind: 'topic' | 'jtopic'
   name: string
   emoji: string
   createdAt: number
@@ -37,6 +57,6 @@ export interface Reading {
   deleted?: boolean
 }
 
-export type Rec = Word | Topic | Reading
+export type Rec = Word | Topic | Reading | JaWord
 
 export type SyncStatus = 'idle' | 'syncing' | 'offline' | 'error'

@@ -10,9 +10,9 @@ import {
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
 } from '@/components/ui/responsive-dialog'
-import { speak } from '@/lib/chinese'
 import { answer, isDone, startDeck, type Deck } from '@/lib/flashcard'
 import { optionLabel, pickOptions, type QuizShow } from '@/lib/quiz'
+import { fontClass, htmlLang, readingOf, speakIn, speechOf, type Lang } from '@/lib/lang'
 import type { Word } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { StudySummary, SummaryActions } from './study-summary'
@@ -27,6 +27,7 @@ interface Props {
   words: Word[]
   /** Cả sổ: lấy thêm đáp án nhiễu khi lượt có ít từ. */
   pool: Word[]
+  lang?: Lang
 }
 
 const SHOW_KEY = 'fluency:quiz-show'
@@ -40,7 +41,7 @@ function readShow(): QuizShow {
   }
 }
 
-export default function ListeningQuiz({ open, onOpenChange, words, pool }: Props) {
+export default function ListeningQuiz({ open, onOpenChange, words, pool, lang = 'zh' }: Props) {
   const byId = useMemo(() => new Map(words.map((w) => [w.id, w])), [words])
   const [deck, setDeck] = useState<Deck>(() => startDeck(words.map((w) => w.id)))
   // Tăng mỗi câu hỏi: sinh lại đáp án và đọc lại (kể cả khi cùng một từ quay lại).
@@ -72,11 +73,11 @@ export default function ListeningQuiz({ open, onOpenChange, words, pool }: Props
   // Đọc từ khi hiện câu hỏi (chờ hộp thoại mở xong một chút).
   useEffect(() => {
     if (!open || !word) return
-    const t = setTimeout(() => speak(word.hanzi), 250)
+    const t = setTimeout(() => speakIn(lang, speechOf(word, lang)), 250)
     return () => clearTimeout(t)
-  }, [open, step, word])
+  }, [open, step, word, lang])
 
-  const replay = (slow = false) => word && speak(word.hanzi, slow ? { rate: SLOW_RATE } : {})
+  const replay = (slow = false) => word && speakIn(lang, speechOf(word, lang), slow ? { rate: SLOW_RATE } : {})
 
   const choose = (id: string) => {
     if (picked || !word) return
@@ -145,7 +146,7 @@ export default function ListeningQuiz({ open, onOpenChange, words, pool }: Props
                     aria-pressed={show === s}
                     className={cn('rounded-lg py-1.5 transition-all', show === s ? 'bg-card shadow-sm' : 'text-muted-foreground')}
                   >
-                    {s === 'hanzi' ? 'Chọn chữ Hán' : 'Chọn nghĩa'}
+                    {s === 'hanzi' ? (lang === 'ja' ? 'Chọn chữ' : 'Chọn chữ Hán') : 'Chọn nghĩa'}
                   </button>
                 ))}
               </div>
@@ -189,7 +190,7 @@ export default function ListeningQuiz({ open, onOpenChange, words, pool }: Props
                       )}
                     >
                       <span className="absolute top-1.5 left-2.5 text-xs text-muted-foreground tabular-nums">{i + 1}</span>
-                      <span className={cn(show === 'hanzi' ? 'font-hanzi text-3xl' : 'text-base font-medium')}>{optionLabel(o, show) || '—'}</span>
+                      <span lang={show === 'hanzi' ? htmlLang(lang) : undefined} className={cn(show === 'hanzi' ? cn(fontClass(lang), optionLabel(o, show).length > 3 ? 'text-xl' : 'text-3xl') : 'text-base font-medium')}>{optionLabel(o, show) || '—'}</span>
                     </button>
                   )
                 })}
@@ -197,16 +198,16 @@ export default function ListeningQuiz({ open, onOpenChange, words, pool }: Props
 
               {picked && (
                 <div className="animate-tab-in mt-4 flex items-center gap-3 rounded-2xl bg-brand/8 px-4 py-3 ring-1 ring-brand/15">
-                  <span className="font-hanzi text-3xl">{word.hanzi}</span>
+                  <span lang={htmlLang(lang)} className={cn(fontClass(lang), 'text-3xl')}>{word.hanzi}</span>
                   <span className="min-w-0 flex-1">
-                    <span className="block font-semibold text-brand">{word.pinyin || '—'}</span>
+                    {(lang === 'zh' || readingOf(word, lang)) && <span className="block font-semibold text-brand">{readingOf(word, lang) || '—'}</span>}
                     <span className="block truncate">{word.meaning || '—'}</span>
                   </span>
                 </div>
               )}
             </>
           ) : (
-            <StudySummary deck={deck} byId={byId} />
+            <StudySummary deck={deck} byId={byId} lang={lang} />
           )}
         </ResponsiveDialogBody>
 

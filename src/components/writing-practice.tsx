@@ -11,7 +11,9 @@ import {
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
 } from '@/components/ui/responsive-dialog'
-import { hanChars, loadStrokes, StrokeError } from '@/lib/strokes'
+import { jaChars } from '@/lib/japanese'
+import { fontClass, htmlLang, readingOf, speechOf, type Lang } from '@/lib/lang'
+import { hanChars, loadJaStrokes, loadStrokes, StrokeError } from '@/lib/strokes'
 import type { Word } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { SpeakButton } from './speak-button'
@@ -27,7 +29,12 @@ interface Props {
   /** Danh sách từ để luyện (chỉ những từ có chữ Hán). */
   words: Word[]
   startIndex?: number
+  /** 'ja': viết cả kanji lẫn kana, thứ tự nét theo chuẩn Nhật (dữ liệu AnimCJK). */
+  lang?: Lang
 }
+
+/** Các chữ luyện viết được trong một từ. */
+export const writableChars = (text: string, lang: Lang = 'zh') => (lang === 'ja' ? jaChars(text) : hanChars(text))
 
 type Status = 'loading' | 'ready' | 'missing' | 'network'
 
@@ -56,7 +63,7 @@ function themeColors() {
   }
 }
 
-export default function WritingPractice({ open, onOpenChange, words, startIndex = 0 }: Props) {
+export default function WritingPractice({ open, onOpenChange, words, startIndex = 0, lang = 'zh' }: Props) {
   const [wi, setWi] = useState(startIndex)
   const [ci, setCi] = useState(0)
   const [status, setStatus] = useState<Status>('loading')
@@ -82,10 +89,13 @@ export default function WritingPractice({ open, onOpenChange, words, startIndex 
   }, [open, startIndex])
 
   const word = words[wi] as Word | undefined
-  const chars = word ? hanChars(word.hanzi) : []
+  const chars = word ? writableChars(word.hanzi, lang) : []
+  const font = fontClass(lang)
   const char = chars[ci]
   // Ô xem trước: to khi từ ngắn, nhỏ lại cho vừa hàng khi từ nhiều chữ.
-  const tile = Math.min(chars.length <= 2 ? 88 : 72, Math.floor((size - 8 * (chars.length - 1)) / Math.max(1, chars.length)))
+  // Từ dài (tiếng Nhật hay gặp, vd. おはようございます): tối đa 5 ô một hàng rồi xuống dòng.
+  const perRow = Math.max(1, Math.min(chars.length, 5))
+  const tile = Math.min(chars.length <= 2 ? 88 : 72, Math.floor((size - 8 * (perRow - 1)) / perRow))
   const [strokeCounts, setStrokeCounts] = useState<Record<string, number>>({})
   const wordDone = chars.length > 0 && results.length === chars.length && results.every((r) => r !== undefined)
 
@@ -125,7 +135,7 @@ export default function WritingPractice({ open, onOpenChange, words, startIndex 
       delayBetweenStrokes: 180,
       ...themeColors(),
       charDataLoader: (c, onLoad, onError) => {
-        loadStrokes(c).then(onLoad, onError)
+        ;(lang === 'ja' ? loadJaStrokes : loadStrokes)(c).then(onLoad, onError)
       },
       onLoadCharDataError: (err) => {
         if (alive) setStatus(err instanceof StrokeError && err.reason === 'missing' ? 'missing' : 'network')
@@ -145,7 +155,7 @@ export default function WritingPractice({ open, onOpenChange, words, startIndex 
     }
     // startQuiz đọc ci / chars của lần dựng này; chỉ dựng lại khi đổi chữ hoặc bấm thử lại.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, host, wi, ci, char, attempt, size])
+  }, [open, host, wi, ci, char, attempt, size, lang])
 
   const restart = () => {
     const w = writerRef.current
@@ -208,14 +218,14 @@ export default function WritingPractice({ open, onOpenChange, words, startIndex 
             <div className="flex flex-col items-center gap-3">
               <div className="flex w-full items-center gap-3 rounded-2xl bg-brand/8 px-4 py-3 ring-1 ring-brand/15">
                 <div className="min-w-0 flex-1">
-                  <p className="text-xl leading-tight font-semibold text-brand">{word.pinyin || '—'}</p>
+                  {(lang === 'zh' || readingOf(word, lang)) && <p className="text-xl leading-tight font-semibold text-brand">{readingOf(word, lang) || '—'}</p>}
                   <p className="mt-0.5 truncate text-base font-medium">{word.meaning || '—'}</p>
                 </div>
-                <SpeakButton text={word.hanzi} className="bg-card shadow-sm" />
+                <SpeakButton text={speechOf(word, lang)} className="bg-card shadow-sm" lang={lang} />
               </div>
 
               {/* Xem trước cách viết từng chữ (tự lặp); bấm để chọn chữ cần viết. */}
-              <div className="flex justify-center gap-2">
+              <div className="flex flex-wrap justify-center gap-2">
                 {chars.map((c, i) => {
                   const done = results[i] !== undefined
                   return (
@@ -226,11 +236,12 @@ export default function WritingPractice({ open, onOpenChange, words, startIndex 
                       className="flex flex-col items-center gap-1"
                       aria-label={`Chữ thứ ${i + 1}`}
                       aria-pressed={i === ci}
+                      lang={htmlLang(lang)}
                     >
                       <span className={cn('relative rounded-xl transition-shadow', i === ci && 'ring-2 ring-brand ring-offset-2 ring-offset-background')}>
                         {/* Tắt chữ mờ = tự nhớ viết: chưa viết xong thì không lộ chữ. */}
                         {done || outline ? (
-                          <StrokePreview char={c} size={tile} onStrokes={(n) => setStrokeCounts((m) => (m[c] === n ? m : { ...m, [c]: n }))} />
+                          <StrokePreview char={c} size={tile} lang={lang} onStrokes={(n) => setStrokeCounts((m) => (m[c] === n ? m : { ...m, [c]: n }))} />
                         ) : (
                           <span className="flex items-center justify-center rounded-xl border bg-muted text-lg text-muted-foreground" style={{ width: tile, height: tile }}>
                             {i + 1}
@@ -257,7 +268,7 @@ export default function WritingPractice({ open, onOpenChange, words, startIndex 
                     {status === 'loading' && <span className="text-muted-foreground">Đang tải nét chữ…</span>}
                     {status === 'missing' && (
                       <>
-                        <span className="font-hanzi text-4xl">{char}</span>
+                        <span lang={htmlLang(lang)} className={cn(font, 'text-4xl')}>{char}</span>
                         <span className="text-muted-foreground">Chưa có dữ liệu nét cho chữ này.</span>
                         <Button variant="secondary" size="sm" onClick={skipChar}>
                           Bỏ qua

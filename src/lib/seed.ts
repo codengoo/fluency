@@ -1,4 +1,4 @@
-// Dữ liệu mẫu: chủ đề "Số đếm 1–10", "Gia đình" và các bài đọc tiếng Anh.
+// Dữ liệu mẫu: chủ đề "Số đếm 1–10", "Gia đình" (tiếng Trung), "Chào hỏi", "Số đếm 1–10" (tiếng Nhật) và các bài đọc tiếng Anh.
 // id cố định + updatedAt = 1 → đồng bộ nhiều máy không bị nhân đôi, và mọi chỉnh sửa thật đều thắng.
 // Sổ cũ cũng được bổ sung các bản ghi mẫu còn thiếu (xem init() trong store.ts).
 
@@ -45,6 +45,39 @@ const TOPICS: { id: string; prefix: string; name: string; emoji: string; rows: R
   { id: 'seed-family', prefix: 'seed-family-', name: 'Gia đình', emoji: '👪', rows: FAMILY },
 ]
 
+// ───────────── Tiếng Nhật ─────────────
+
+type JaRow = [term: string, reading: string, meaning: string, example: string, exampleReading: string, exampleMeaning: string, note?: string]
+
+const JA_GREETINGS: JaRow[] = [
+  ['こんにちは', 'こんにちは', 'xin chào (ban ngày)', 'みなさん、こんにちは。', 'みなさん、こんにちは。', 'Chào mọi người.', 'は ở cuối đọc là "wa", không đọc "ha".'],
+  ['おはようございます', 'おはようございます', 'chào buổi sáng', '先生、おはようございます。', 'せんせい、おはようございます。', 'Em chào thầy/cô buổi sáng.', 'Với bạn bè nói gọn: おはよう.'],
+  ['こんばんは', 'こんばんは', 'chào buổi tối', 'こんばんは、お元気ですか。', 'こんばんは、おげんきですか。', 'Chào buổi tối, bạn khỏe không?'],
+  ['ありがとう', 'ありがとう', 'cảm ơn', '手伝ってくれて、ありがとう。', 'てつだってくれて、ありがとう。', 'Cảm ơn vì đã giúp mình.', 'Lịch sự hơn: ありがとうございます.'],
+  ['すみません', 'すみません', 'xin lỗi; xin phép (gọi ai đó)', 'すみません、駅はどこですか。', 'すみません、えきはどこですか。', 'Xin lỗi, nhà ga ở đâu ạ?'],
+  ['さようなら', 'さようなら', 'tạm biệt', 'さようなら、また明日。', 'さようなら、またあした。', 'Tạm biệt, mai gặp lại.'],
+  ['はじめまして', 'はじめまして', 'rất vui được gặp (lần đầu)', 'はじめまして、ナムです。', 'はじめまして、ナムです。', 'Rất vui được gặp, tôi là Nam.'],
+  ['お願いします', 'おねがいします', 'làm ơn; nhờ anh/chị', 'コーヒーをお願いします。', 'コーヒーをおねがいします。', 'Cho tôi một cà phê.'],
+]
+
+const JA_NUMBERS: JaRow[] = [
+  ['一', 'いち', 'một', '一つください。', 'ひとつください。', 'Cho tôi một cái.'],
+  ['二', 'に', 'hai', '二時に会いましょう。', 'にじにあいましょう。', 'Gặp nhau lúc hai giờ nhé.'],
+  ['三', 'さん', 'ba', '三人で行きます。', 'さんにんでいきます。', 'Đi ba người.'],
+  ['四', 'よん', 'bốn', '四月に日本へ行きます。', 'しがつににほんへいきます。', 'Tháng tư tôi đi Nhật.', 'Còn đọc し; tháng tư là しがつ.'],
+  ['五', 'ご', 'năm', '五分待ってください。', 'ごふんまってください。', 'Chờ năm phút nhé.'],
+  ['六', 'ろく', 'sáu', '六時に起きます。', 'ろくじにおきます。', 'Tôi dậy lúc sáu giờ.'],
+  ['七', 'なな', 'bảy', '七時に晩ご飯を食べます。', 'しちじにばんごはんをたべます。', 'Tôi ăn tối lúc bảy giờ.', 'Còn đọc しち; bảy giờ là しちじ.'],
+  ['八', 'はち', 'tám', '八時に学校へ行きます。', 'はちじにがっこうへいきます。', 'Tôi đến trường lúc tám giờ.'],
+  ['九', 'きゅう', 'chín', '九月は涼しいです。', 'くがつはすずしいです。', 'Tháng chín mát mẻ.', 'Còn đọc く; tháng chín là くがつ.'],
+  ['十', 'じゅう', 'mười', '十分ぐらいかかります。', 'じゅっぷんぐらいかかります。', 'Mất khoảng mười phút.'],
+]
+
+const JA_TOPICS: { id: string; prefix: string; name: string; emoji: string; rows: JaRow[] }[] = [
+  { id: 'seed-ja-greetings', prefix: 'seed-ja-greet-', name: 'Chào hỏi', emoji: '👋', rows: JA_GREETINGS },
+  { id: 'seed-ja-numbers', prefix: 'seed-ja-num-', name: 'Số đếm 1–10', emoji: '🔢', rows: JA_NUMBERS },
+]
+
 // Bài đọc tiếng Anh dùng chung (module tiếng Anh). Nội dung ở seed-readings.json.
 // Thứ tự trong file = thứ tự hiện (bài đầu file lên đầu danh sách); bài người dùng tự thêm (createdAt = Date.now()) luôn nằm trên.
 const READINGS = SEED_READINGS.map((r, i) => ({
@@ -82,5 +115,22 @@ export function seedRecords(): Rec[] {
     })),
   ]),
     ...READINGS,
+    ...JA_TOPICS.flatMap((t, ti) => [
+      { id: t.id, kind: 'jtopic' as const, name: t.name, emoji: t.emoji, createdAt: ti + 1, updatedAt: 1 },
+      ...t.rows.map(([term, reading, meaning, example, exampleReading, exampleMeaning, note], i) => ({
+        id: `${t.prefix}${i + 1}`,
+        kind: 'jword' as const,
+        term,
+        reading,
+        meaning,
+        example,
+        exampleReading,
+        exampleMeaning,
+        ...(note ? { note } : {}),
+        topicIds: [t.id],
+        createdAt: ti * 1000 + i + 1,
+        updatedAt: 1,
+      })),
+    ]),
   ]
 }

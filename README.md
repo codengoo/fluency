@@ -1,6 +1,6 @@
 # 字 Fluency
 
-Học ngoại ngữ cá nhân (PWA). Mở là dùng, không cần đăng nhập, đồng bộ cloud. Hai module tách riêng, chuyển bằng nút 中文 / English trên header.
+Học ngoại ngữ cá nhân (PWA). Mở là dùng, không cần đăng nhập, đồng bộ cloud. Ba module tách riêng, chuyển bằng nút 中文 / 日本語 / English trên header.
 
 ### Tiếng Trung
 
@@ -9,6 +9,13 @@ Học ngoại ngữ cá nhân (PWA). Mở là dùng, không cần đăng nhập,
 - Nhóm theo chủ đề (một từ có thể thuộc nhiều chủ đề). Sổ mới có sẵn chủ đề "Số đếm 1–10".
 - Tìm theo chữ Hán / pinyin không dấu / nghĩa; chế độ "Ẩn nghĩa" để tự kiểm tra.
 - Âm Hán Việt theo pinyin (dữ liệu [hanviet-pinyin-words](https://github.com/ph0ngp/hanviet-pinyin-words), MIT; sinh lại bằng `scripts/gen-hanviet.mjs`).
+
+### Tiếng Nhật
+
+- Từ vựng: chữ viết (kanji / kana), cách đọc kana (từ toàn kana tự điền), romaji tự sinh (Hepburn), nghĩa, câu ví dụ, ghi chú; nhóm theo chủ đề riêng (sổ mới có sẵn "Chào hỏi", "Số đếm 1–10").
+- Ghi nhớ: Flashcard / Nghe & chọn (dùng chung với tiếng Trung), đọc to bằng giọng ja-JP của máy (đọc theo kana).
+- Luyện viết theo nét cả kanji lẫn kana, thứ tự nét chuẩn Nhật. Dữ liệu nét: [AnimCJK](https://github.com/parsimonhi/animCJK) (svgsJa / svgsJaKana, Arphic PL), tải từng chữ qua jsDelivr, chuyển sang định dạng Hanzi Writer trên máy (`src/lib/strokes.ts`).
+- Bảng chữ cái hiragana / katakana: chạm chữ để nghe và tập viết, ôn chữ cái bằng Flashcard / Nghe & chọn.
 
 ### Tiếng Anh
 

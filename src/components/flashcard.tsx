@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/responsive-dialog'
 import { answer, isDone, startDeck, type Deck } from '@/lib/flashcard'
 import { useHanviet, wordHanviet } from '@/lib/hanviet'
+import { fontClass, htmlLang, readingOf, speechOf, type Lang } from '@/lib/lang'
 import type { Word } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { SpeakButton } from './speak-button'
@@ -25,6 +26,8 @@ interface Props {
   onOpenChange: (open: boolean) => void
   /** Danh sách từ của lượt (chốt lúc mở). */
   words: Word[]
+  /** Ngôn ngữ (font chữ, giọng đọc, âm Hán Việt). Mặc định tiếng Trung. */
+  lang?: Lang
 }
 
 type Front = 'hanzi' | 'meaning'
@@ -39,7 +42,7 @@ function readFront(): Front {
   }
 }
 
-export default function Flashcard({ open, onOpenChange, words }: Props) {
+export default function Flashcard({ open, onOpenChange, words, lang = 'zh' }: Props) {
   const byId = useMemo(() => new Map(words.map((w) => [w.id, w])), [words])
   const [deck, setDeck] = useState<Deck>(() => startDeck(words.map((w) => w.id)))
   const [flipped, setFlipped] = useState(false)
@@ -118,14 +121,14 @@ export default function Flashcard({ open, onOpenChange, words }: Props) {
                     aria-pressed={front === f}
                     className={cn('rounded-lg py-1.5 transition-all', front === f ? 'bg-card shadow-sm' : 'text-muted-foreground')}
                   >
-                    {f === 'hanzi' ? 'Hán → Nghĩa' : 'Nghĩa → Hán'}
+                    {lang === 'ja' ? (f === 'hanzi' ? 'Từ → Nghĩa' : 'Nghĩa → Từ') : f === 'hanzi' ? 'Hán → Nghĩa' : 'Nghĩa → Hán'}
                   </button>
                 ))}
               </div>
-              <Card key={step} word={word} front={front} flipped={flipped} onFlip={() => setFlipped((f) => !f)} />
+              <Card key={step} word={word} front={front} flipped={flipped} onFlip={() => setFlipped((f) => !f)} lang={lang} />
             </>
           ) : (
-            <StudySummary deck={deck} byId={byId} />
+            <StudySummary deck={deck} byId={byId} lang={lang} />
           )}
         </ResponsiveDialogBody>
 
@@ -148,10 +151,13 @@ export default function Flashcard({ open, onOpenChange, words }: Props) {
   )
 }
 
-function Card({ word, front, flipped, onFlip }: { word: Word; front: Front; flipped: boolean; onFlip: () => void }) {
+function Card({ word, front, flipped, onFlip, lang }: { word: Word; front: Front; flipped: boolean; onFlip: () => void; lang: Lang }) {
   const hasExample = Boolean(word.example.trim())
   const hv = useHanviet()
-  const hanviet = hv ? wordHanviet(hv, word.hanzi) : ''
+  const hanviet = hv && lang === 'zh' ? wordHanviet(hv, word.hanzi) : ''
+  const font = fontClass(lang)
+  // Từ dài (tiếng Nhật hay gặp: おはようございます) thì thu nhỏ chữ cho vừa thẻ.
+  const long = Array.from(word.hanzi).length > 4
   // Thẻ mới (key đổi) hiện thẳng mặt trước; chỉ chạy hiệu ứng úp lại sau khi đã lật ít nhất một lần.
   const touched = useRef(false)
   if (flipped) touched.current = true
@@ -173,7 +179,7 @@ function Card({ word, front, flipped, onFlip }: { word: Word; front: Front; flip
       >
         <div className={face} aria-hidden={flipped}>
           {front === 'hanzi' ? (
-            <span className="font-hanzi text-7xl leading-tight font-medium">{word.hanzi}</span>
+            <span lang={htmlLang(lang)} className={cn(font, 'leading-tight font-medium break-all', long ? 'text-4xl' : 'text-7xl')}>{word.hanzi}</span>
           ) : (
             <span className="text-2xl font-semibold">{word.meaning || '—'}</span>
           )}
@@ -181,21 +187,21 @@ function Card({ word, front, flipped, onFlip }: { word: Word; front: Front; flip
         </div>
 
         <div className={cn(face, 'rotate-y-180')} aria-hidden={!flipped}>
-          <span className="text-lg font-medium text-brand">{word.pinyin || '—'}</span>
+          {(lang === 'zh' || readingOf(word, lang)) && <span className="text-lg font-medium text-brand">{readingOf(word, lang) || '—'}</span>}
           <div className="flex items-center gap-1">
-            <span className="font-hanzi text-6xl leading-tight font-medium">{word.hanzi}</span>
-            <SpeakButton text={word.hanzi} />
+            <span lang={htmlLang(lang)} className={cn(font, 'leading-tight font-medium break-all', long ? 'text-4xl' : 'text-6xl')}>{word.hanzi}</span>
+            <SpeakButton text={speechOf(word, lang)} lang={lang} />
           </div>
           <span className="text-xl font-semibold">{word.meaning || '—'}</span>
           {hanviet && <span className="text-sm tracking-wide text-muted-foreground uppercase">{hanviet}</span>}
           {hasExample && (
             <div className="mt-3 flex w-full items-start gap-2 border-t border-border/70 pt-3 text-left">
               <div className="min-w-0 flex-1 space-y-0.5">
-                <p className="font-hanzi text-lg leading-snug">{word.example}</p>
+                <p lang={htmlLang(lang)} className={cn(font, 'text-lg leading-snug')}>{word.example}</p>
                 {word.examplePinyin && <p className="text-sm text-muted-foreground">{word.examplePinyin}</p>}
                 {word.exampleMeaning && <p className="text-sm">{word.exampleMeaning}</p>}
               </div>
-              <SpeakButton text={word.example} size="sm" />
+              <SpeakButton text={word.example} size="sm" lang={lang} />
             </div>
           )}
           {word.note && <p className="mt-3 w-full border-t border-border/70 pt-3 text-left text-sm whitespace-pre-line text-muted-foreground">{word.note}</p>}

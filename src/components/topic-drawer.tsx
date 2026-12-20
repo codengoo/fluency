@@ -17,7 +17,7 @@ import type { Topic } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { Emoji } from './emoji'
 
-const EMOJIS = ['📚', '🔢', '👋', '🍜', '🏠', '👪', '🎨', '⏰', '🚗', '💼', '🛒', '🌤️', '🐼', '❤️', '🏥', '✈️']
+const EMOJIS = ['📚', '🔢', '👋', '🍜', '🏠', '👪', '🎨', '⏰', '🚗', '💼', '🛒', '🌤️', '🐼', '❤️', '🏥', '✈️', '🍣', '🗾', '🌸', '🎌', '🚃', '🍵', '🏯', '🎎']
 
 interface Props {
   open: boolean
@@ -25,9 +25,11 @@ interface Props {
   topic: Topic | null
   onDeleted?: () => void
   onCreated?: (t: Topic) => void
+  /** Loại chủ đề khi tạo mới: 'topic' (tiếng Trung, mặc định) / 'jtopic' (tiếng Nhật). */
+  kind?: Topic['kind']
 }
 
-export function TopicDrawer({ open, onOpenChange, topic, onDeleted, onCreated }: Props) {
+export function TopicDrawer({ open, onOpenChange, topic, onDeleted, onCreated, kind = 'topic' }: Props) {
   const [name, setName] = useState('')
   const [emoji, setEmoji] = useState('📚')
 
@@ -39,7 +41,7 @@ export function TopicDrawer({ open, onOpenChange, topic, onDeleted, onCreated }:
 
   const submit = () => {
     if (!name.trim()) return toast.error('Nhập tên chủ đề')
-    const t = saveTopic({ id: topic?.id, name: name.trim(), emoji })
+    const t = saveTopic({ id: topic?.id, name: name.trim(), emoji, kind })
     onOpenChange(false)
     if (!topic) onCreated?.(t)
   }

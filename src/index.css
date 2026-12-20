@@ -16,6 +16,8 @@
     --font-mono: ui-monospace, monospace;
     /* Chữ Hán: dùng font có sẵn của hệ điều hành (không nhúng font CJK nặng vài MB). */
     --font-hanzi: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', 'Source Han Sans SC', sans-serif;
+    /* Tiếng Nhật: font Nhật của hệ điều hành (kanji theo tự dạng Nhật, kana đẹp hơn font Trung). */
+    --font-jp: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Yu Gothic', 'Meiryo', 'Noto Sans CJK JP', 'Noto Sans JP', 'Source Han Sans JP', sans-serif;
     --color-brand: var(--brand);
     --color-brand-foreground: var(--brand-foreground);
     --color-sidebar-ring: var(--sidebar-ring);
@@ -130,6 +132,12 @@
     --sidebar-accent-foreground: oklch(0.985 0 0);
     --sidebar-border: oklch(1 0 0 / 10%);
     --sidebar-ring: oklch(0.556 0 0);
+}
+
+/* Module tiếng Nhật: màu nhấn tím (hoa tử đằng). */
+:root[data-module='ja'] {
+    --brand: #8b5cf6;
+    --brand-foreground: #ffffff;
 }
 
 /* Module tiếng Anh: màu nhấn xanh dương để phân biệt với tiếng Trung (đỏ). */

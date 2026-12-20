@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import HanziWriter from 'hanzi-writer'
-import { loadStrokes } from '@/lib/strokes'
+import { fontClass, type Lang } from '@/lib/lang'
+import { loadJaStrokes, loadStrokes } from '@/lib/strokes'
 import { cn } from '@/lib/utils'
 
 // Ô xem trước cách viết: chữ tự vẽ lại từng nét theo vòng lặp trên khung 米字格,
@@ -22,9 +23,11 @@ interface Props {
   className?: string
   /** Số nét, báo lên sau khi tải xong dữ liệu. */
   onStrokes?: (n: number) => void
+  /** 'ja': nét theo chuẩn Nhật (AnimCJK), viết được cả kana. */
+  lang?: Lang
 }
 
-export function StrokePreview({ char, size, className, onStrokes }: Props) {
+export function StrokePreview({ char, size, className, onStrokes, lang = 'zh' }: Props) {
   const [host, setHost] = useState<HTMLDivElement | null>(null)
   const [failed, setFailed] = useState(false)
 
@@ -43,7 +46,7 @@ export function StrokePreview({ char, size, className, onStrokes }: Props) {
       delayBetweenLoops: 1500,
       ...previewColors(),
       charDataLoader: (c, onLoad, onError) => {
-        loadStrokes(c).then((data) => {
+        ;(lang === 'ja' ? loadJaStrokes : loadStrokes)(c).then((data) => {
           if (alive) onStrokes?.(data.strokes.length)
           onLoad(data)
         }, onError)
@@ -60,13 +63,13 @@ export function StrokePreview({ char, size, className, onStrokes }: Props) {
     }
     // onStrokes chỉ để báo số nét; không dựng lại khi hàm đổi.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [host, char, size])
+  }, [host, char, size, lang])
 
   return (
     <div className={cn('relative overflow-hidden rounded-xl border bg-card', className)} style={{ width: size, height: size }}>
       <Grid />
       <div ref={setHost} className="relative" aria-hidden />
-      {failed && <span className="absolute inset-0 flex items-center justify-center font-hanzi" style={{ fontSize: size * 0.6 }}>{char}</span>}
+      {failed && <span className={cn('absolute inset-0 flex items-center justify-center', fontClass(lang))} style={{ fontSize: size * 0.6 }}>{char}</span>}
     </div>
   )
 }

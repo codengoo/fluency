@@ -5,7 +5,7 @@ import { useSyncExternalStore } from 'react'
 import { get, set } from 'idb-keyval'
 import { KEY_RE, RECORD_KINDS, type SyncResponse, type WireRecord } from '@shared/sync'
 import { RETIRED_SEED_IDS, seedRecords } from './seed'
-import type { Reading, Rec, SyncStatus, Topic, Word } from './types'
+import type { JaWord, Reading, Rec, SyncStatus, Topic, Word } from './types'
 
 const DB_KEY = 'fluency.db'
 const LIB_KEY = 'fluency.key'
@@ -22,6 +22,8 @@ export interface Snapshot {
   words: Word[]
   topics: Topic[]
   readings: Reading[]
+  jaWords: JaWord[]
+  jaTopics: Topic[]
   status: SyncStatus
   pending: number
   lastSyncAt: number
@@ -43,17 +45,23 @@ function build(): Snapshot {
   const words: Word[] = []
   const topics: Topic[] = []
   const readings: Reading[] = []
+  const jaWords: JaWord[] = []
+  const jaTopics: Topic[] = []
   for (const r of recs.values()) {
     if (r.deleted) continue
     if (r.kind === 'word') words.push(r)
     else if (r.kind === 'topic') topics.push(r)
     else if (r.kind === 'reading') readings.push(r)
+    else if (r.kind === 'jword') jaWords.push(r)
+    else if (r.kind === 'jtopic') jaTopics.push(r)
   }
   // Bài đọc: mới nhất lên đầu.
   readings.sort((a, b) => b.createdAt - a.createdAt)
   words.sort((a, b) => a.createdAt - b.createdAt)
   topics.sort((a, b) => a.createdAt - b.createdAt)
-  return { ready, words, topics, readings, status, pending: dirty.size, lastSyncAt, key }
+  jaWords.sort((a, b) => a.createdAt - b.createdAt)
+  jaTopics.sort((a, b) => a.createdAt - b.createdAt)
+  return { ready, words, topics, readings, jaWords, jaTopics, status, pending: dirty.size, lastSyncAt, key }
 }
 
 function emit() {
@@ -189,11 +197,26 @@ export function saveWord(input: Omit<Word, 'id' | 'kind' | 'createdAt' | 'update
   return word
 }
 
-export function saveTopic(input: { id?: string; name: string; emoji: string }) {
+export function saveJaWord(input: Omit<JaWord, 'id' | 'kind' | 'createdAt' | 'updatedAt'> & { id?: string }) {
+  const prev = input.id ? (recs.get(input.id) as JaWord | undefined) : undefined
+  const word: JaWord = {
+    ...input,
+    id: input.id ?? newId(),
+    kind: 'jword',
+    createdAt: prev?.createdAt ?? Date.now(),
+    updatedAt: stamp(prev),
+    deleted: false,
+  }
+  put(word)
+  return word
+}
+
+/** kind: 'topic' (tiếng Trung, mặc định) / 'jtopic' (tiếng Nhật). Sửa chủ đề có sẵn thì giữ kind cũ. */
+export function saveTopic(input: { id?: string; name: string; emoji: string; kind?: Topic['kind'] }) {
   const prev = input.id ? (recs.get(input.id) as Topic | undefined) : undefined
   const topic: Topic = {
     id: input.id ?? newId(),
-    kind: 'topic',
+    kind: prev?.kind ?? input.kind ?? 'topic',
     name: input.name,
     emoji: input.emoji,
     createdAt: prev?.createdAt ?? Date.now(),
@@ -229,7 +252,7 @@ export function removeRecord(id: string) {
 /** Xóa chủ đề: từ vựng vẫn giữ, chỉ bỏ khỏi chủ đề đó. */
 export function removeTopic(id: string) {
   for (const r of [...recs.values()]) {
-    if (r.kind === 'word' && !r.deleted && r.topicIds.includes(id)) {
+    if ((r.kind === 'word' || r.kind === 'jword') && !r.deleted && r.topicIds.includes(id)) {
       put({ ...r, topicIds: r.topicIds.filter((t) => t !== id), updatedAt: stamp(r) })
     }
   }

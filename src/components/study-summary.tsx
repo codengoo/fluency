@@ -1,17 +1,19 @@
 import { RotateCcwIcon, ShuffleIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { Deck } from '@/lib/flashcard'
+import { fontClass, htmlLang, readingOf, type Lang } from '@/lib/lang'
 import type { Word } from '@/lib/types'
+import { cn } from '@/lib/utils'
 
 // Màn tổng kết cuối lượt, dùng chung cho Flashcard và Nghe & chọn.
 
-export function StudySummary({ deck, byId }: { deck: Deck; byId: Map<string, Word> }) {
+export function StudySummary({ deck, byId, lang = 'zh' }: { deck: Deck; byId: Map<string, Word>; lang?: Lang }) {
   const firstTry = deck.total - deck.missed.length
   const missed = deck.missed.map((id) => byId.get(id)).filter((w): w is Word => Boolean(w))
 
   return (
     <div className="animate-tab-in flex flex-col items-center gap-2 py-4 text-center">
-      <span className="font-hanzi text-5xl text-brand">{missed.length === 0 ? '棒' : '好'}</span>
+      <span lang={htmlLang(lang)} className={cn(fontClass(lang), 'text-5xl text-brand')}>{lang === 'ja' ? (missed.length === 0 ? '完璧' : 'よし') : missed.length === 0 ? '棒' : '好'}</span>
       <p className="text-lg font-semibold">Xong lượt {deck.total} từ</p>
       <p className="text-muted-foreground">
         Đúng ngay lần đầu: <span className="font-semibold text-foreground tabular-nums">{firstTry}/{deck.total}</span>
@@ -22,9 +24,9 @@ export function StudySummary({ deck, byId }: { deck: Deck; byId: Map<string, Wor
           <ul className="divide-y divide-border/70 rounded-2xl bg-card ring-1 ring-border">
             {missed.map((w) => (
               <li key={w.id} className="flex items-center gap-3 px-4 py-2">
-                <span className="font-hanzi text-2xl">{w.hanzi}</span>
+                <span lang={htmlLang(lang)} className={cn(fontClass(lang), 'text-2xl')}>{w.hanzi}</span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm text-muted-foreground">{w.pinyin}</span>
+                  <span className="block text-sm text-muted-foreground">{readingOf(w, lang)}</span>
                   <span className="block truncate text-sm">{w.meaning || '—'}</span>
                 </span>
               </li>

@@ -6,17 +6,20 @@ import { Toaster } from '@/components/ui/sonner'
 import { cn } from '@/lib/utils'
 import ChineseApp from '@/modules/chinese/chinese-app'
 
-// Hai luồng chính tách riêng: Tiếng Trung (từ vựng, pinyin, luyện viết…) và Tiếng Anh (bài đọc…).
+// Các luồng chính tách riêng: Tiếng Trung (từ vựng, pinyin, luyện viết…), Tiếng Nhật (từ vựng, kana, luyện viết…)
+// và Tiếng Anh (bài đọc…).
 // Dùng chung: sổ dữ liệu + đồng bộ, cài đặt, thông báo. Module đang chọn lưu theo máy.
 
 const EnglishApp = lazy(() => import('@/modules/english/english-app'))
+const JapaneseApp = lazy(() => import('@/modules/japanese/japanese-app'))
 
-export type Module = 'zh' | 'en'
+export type Module = 'zh' | 'ja' | 'en'
 const MODULE_KEY = 'fluency:module'
 
 function loadModule(): Module {
   try {
-    return localStorage.getItem(MODULE_KEY) === 'en' ? 'en' : 'zh'
+    const m = localStorage.getItem(MODULE_KEY)
+    return m === 'en' || m === 'ja' ? m : 'zh'
   } catch {
     return 'zh'
   }
@@ -49,9 +52,7 @@ export default function App() {
       {module === 'zh' ? (
         <ChineseApp brand={brand} />
       ) : (
-        <Suspense fallback={null}>
-          <EnglishApp brand={brand} />
-        </Suspense>
+        <Suspense fallback={null}>{module === 'ja' ? <JapaneseApp brand={brand} /> : <EnglishApp brand={brand} />}</Suspense>
       )}
       <SettingsDrawer open={settingsOpen} onOpenChange={setSettingsOpen} />
       <Toaster position="top-center" />
@@ -65,16 +66,17 @@ function AppBrand({ module, onModule, onSettings }: { module: Module; onModule: 
       <div
         className={cn(
           'flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand font-bold text-brand-foreground transition-colors',
-          module === 'zh' ? 'font-hanzi text-xl' : 'font-heading text-lg',
+          module === 'zh' ? 'font-hanzi text-xl' : module === 'ja' ? 'font-jp text-xl' : 'font-heading text-lg',
         )}
       >
-        {module === 'zh' ? '字' : 'Aa'}
+        {module === 'zh' ? '字' : module === 'ja' ? 'あ' : 'Aa'}
       </div>
       <h1 className="hidden text-2xl font-bold sm:block">Fluency</h1>
       <div role="tablist" aria-label="Ngôn ngữ" className="ml-1 flex rounded-xl bg-muted p-1 text-sm font-medium sm:ml-3">
         {(
           [
             ['zh', '中文', 'Tiếng Trung'],
+            ['ja', '日本語', 'Tiếng Nhật'],
             ['en', 'English', 'Tiếng Anh'],
           ] as const
         ).map(([m, label, title]) => (
@@ -84,7 +86,7 @@ function AppBrand({ module, onModule, onSettings }: { module: Module; onModule: 
             aria-selected={module === m}
             title={title}
             onClick={() => onModule(m)}
-            className={cn('rounded-lg px-3 py-1.5 transition-all', module === m ? 'bg-card shadow-sm' : 'text-muted-foreground hover:text-foreground', m === 'zh' && 'font-hanzi')}
+            className={cn('rounded-lg px-2.5 py-1.5 transition-all sm:px-3', module === m ? 'bg-card shadow-sm' : 'text-muted-foreground hover:text-foreground', m === 'zh' && 'font-hanzi', m === 'ja' && 'font-jp')}
           >
             {label}
           </button>
