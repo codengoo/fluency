@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowRightIcon, FlameIcon, PlayIcon, RotateCcwIcon, SettingsIcon, TimerIcon, TrophyIcon, ZapIcon } from 'lucide-react'
+import { ArrowRightIcon, FlameIcon, MinusIcon, PlayIcon, PlusIcon, RotateCcwIcon, SettingsIcon, TimerIcon, TrophyIcon, ZapIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   ResponsiveDialog,
@@ -47,13 +47,18 @@ const ROWS: Row[] = [
 
 const ALL_CHARS = ROWS.flatMap((r) => r.chars)
 const COUNTS = [10, 20, 30, 0] as const // 0 = mỗi chữ một câu
+/** Giá trị của nút "Tự chọn" trong hàng số câu (số thật nằm ở pref.custom). */
+const CUSTOM = -1
+const MAX_COUNT = 200
+const clampCount = (n: number) => Math.min(MAX_COUNT, Math.max(1, Math.round(n) || 1))
 const TIMERS = [0, 3, 5, 8] as const // giây mỗi câu; 0 = không tính giờ
 const PREF_KEY = 'fluency:kana-quiz'
 const BEST_KEY = 'fluency:kana-quiz-best'
 /** Giá trị picked khi hết giờ mà chưa chọn. */
 const TIMEOUT = '__timeout__'
 
-type Pref = { rows: string[]; count: number; mode: Mode; timer: number }
+/** count: 10/20/30, 0 = mỗi chữ một câu. useCustom: dùng số tự nhập (custom) thay cho count. */
+type Pref = { rows: string[]; count: number; custom: number; useCustom: boolean; mode: Mode; timer: number }
 
 /**
  * Điểm một câu đúng: 100 nếu trả lời ngay, giảm dần còn 20 khi sát giờ; nhân thưởng combo +10% mỗi câu đúng liên tiếp
@@ -82,13 +87,15 @@ function saveBest(key: string, points: number) {
 }
 
 function readPref(): Pref {
-  const fallback: Pref = { rows: ['あ', 'か', 'さ'], count: 10, mode: 'mix', timer: 0 }
+  const fallback: Pref = { rows: ['あ', 'か', 'さ'], count: 10, custom: 15, useCustom: false, mode: 'mix', timer: 0 }
   try {
     const p = JSON.parse(localStorage.getItem(PREF_KEY) ?? '{}') as Partial<Pref>
     const rows = (p.rows ?? []).filter((id) => ROWS.some((r) => r.id === id))
     return {
       rows: rows.length ? rows : fallback.rows,
       count: COUNTS.includes(p.count as never) ? p.count! : fallback.count,
+      useCustom: p.useCustom === true,
+      custom: typeof p.custom === 'number' && p.custom > 0 ? clampCount(p.custom) : fallback.custom,
       mode: p.mode === 'toRomaji' || p.mode === 'toKana' ? p.mode : 'mix',
       timer: TIMERS.includes(p.timer as never) ? p.timer! : 0,
     }
@@ -176,7 +183,7 @@ export default function KanaQuiz({ open, onOpenChange, script }: Props) {
     } catch {}
   }
 
-  const start = (chars = pool, count = pref.count, practice = false) => {
+  const start = (chars = pool, count = pref.useCustom ? pref.custom : pref.count, practice = false) => {
     if (!chars.length) return
     const list = makeQuiz(chars, count, pref.mode)
     clearTimeout(autoNext.current)
@@ -329,10 +336,11 @@ export default function KanaQuiz({ open, onOpenChange, script }: Props) {
               <div>
                 <p className="mb-2 text-sm font-medium">Số câu hỏi</p>
                 <Segmented
-                  value={pref.count}
-                  onChange={(count) => update({ count })}
-                  options={COUNTS.map((c) => [c, c ? String(c) : `Tất cả (${pool.length})`] as const)}
+                  value={pref.useCustom ? CUSTOM : pref.count}
+                  onChange={(c) => update(c === CUSTOM ? { useCustom: true } : { count: c, useCustom: false })}
+                  options={[...COUNTS.map((c) => [c, c ? String(c) : 'Tất cả'] as const), [CUSTOM, 'Tự chọn'] as const]}
                 />
+                {pref.useCustom && <CountInput value={pref.custom} onChange={(custom) => update({ custom })} />}
               </div>
 
               <div>
@@ -561,6 +569,45 @@ function Stat({ label, value }: { label: string; value: string }) {
     <div className="rounded-xl bg-card px-2 py-2 ring-1 ring-border">
       <div className="text-lg font-semibold tabular-nums">{value}</div>
       <div className="text-xs text-muted-foreground">{label}</div>
+    </div>
+  )
+}
+
+/** Ô nhập số câu tự chọn (1–200) với nút −/+; gõ dở (ô trống) thì chưa lưu, rời ô thì chốt lại. */
+function CountInput({ value, onChange }: { value: number; onChange: (n: number) => void }) {
+  const [text, setText] = useState(String(value))
+  useEffect(() => setText(String(value)), [value])
+  const commit = (raw: string) => {
+    const n = clampCount(Number(raw))
+    setText(String(n))
+    if (n !== value) onChange(n)
+  }
+  const step = (d: number) => commit(String(value + d))
+  return (
+    <div className="mt-2 flex items-center gap-2">
+      <Button type="button" variant="secondary" size="icon" onClick={() => step(-1)} disabled={value <= 1} aria-label="Bớt 1 câu">
+        <MinusIcon />
+      </Button>
+      <input
+        type="number"
+        inputMode="numeric"
+        min={1}
+        max={MAX_COUNT}
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value)
+          const n = Number(e.target.value)
+          if (e.target.value && n >= 1 && n <= MAX_COUNT) onChange(Math.round(n))
+        }}
+        onBlur={(e) => commit(e.target.value)}
+        onKeyDown={(e) => e.key === 'Enter' && (e.currentTarget as HTMLInputElement).blur()}
+        aria-label="Số câu hỏi"
+        className="h-10 w-20 rounded-xl bg-card text-center text-lg font-semibold tabular-nums ring-1 ring-border outline-none focus:ring-2 focus:ring-brand [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+      />
+      <Button type="button" variant="secondary" size="icon" onClick={() => step(1)} disabled={value >= MAX_COUNT} aria-label="Thêm 1 câu">
+        <PlusIcon />
+      </Button>
+      <span className="text-sm text-muted-foreground">câu (tối đa {MAX_COUNT})</span>
     </div>
   )
 }
