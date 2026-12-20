@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
-import { GraduationCapIcon, PenLineIcon } from 'lucide-react'
-import { DAKUON, GOJUON, speakJa, toKatakana, toRomaji } from '@/lib/japanese'
+import { GraduationCapIcon, ListChecksIcon, PenLineIcon } from 'lucide-react'
+import { DAKUON, GOJUON, kanaRomaji, speakJa, toKatakana } from '@/lib/japanese'
 import type { Word } from '@/lib/types'
+import KanaQuiz from './kana-quiz'
 import { cn } from '@/lib/utils'
 
 // Bảng chữ cái hiragana / katakana: chạm một chữ để nghe và tập viết (lần lượt cả bảng từ chữ đó).
@@ -17,9 +18,6 @@ interface Props {
   /** Mở bảng chọn ôn tập với danh sách chữ. */
   onStudy: (list: Word[]) => void
 }
-
-/** Romaji trong bảng chữ cái: を viết "wo" (cách học quen thuộc) dù đọc như お. */
-const kanaRomaji = (c: string) => (c === 'を' || c === 'ヲ' ? 'wo' : toRomaji(c))
 
 const kanaWord = (c: string): Word => ({
   id: `kana-${c}`,
@@ -45,6 +43,7 @@ export default function KanaView({ script, onScript, onWrite, onStudy }: Props) 
   const list = useMemo(() => kanaList(script), [script])
   const position = useMemo(() => new Map(list.map((w, i) => [w.hanzi, i])), [list])
   const [section, setSection] = useState<'basic' | 'dakuon' | 'all'>('all')
+  const [quizOpen, setQuizOpen] = useState(false)
   const conv = script === 'kata' ? toKatakana : (c: string) => c
 
   const tap = (c: string) => {
@@ -79,6 +78,14 @@ export default function KanaView({ script, onScript, onWrite, onStudy }: Props) 
           ))}
         </div>
         <div className="flex-1" />
+        <button
+          type="button"
+          onClick={() => setQuizOpen(true)}
+          className="flex h-10 items-center gap-1.5 rounded-xl bg-brand px-3 text-sm font-semibold text-brand-foreground"
+          title="Quiz nhận mặt chữ: chọn phiên âm / chọn chữ"
+        >
+          <ListChecksIcon className="size-4" /> Quiz
+        </button>
         <button
           type="button"
           onClick={() => onWrite(studyList, 0)}
@@ -125,6 +132,7 @@ export default function KanaView({ script, onScript, onWrite, onStudy }: Props) 
           <KanaGrid rows={DAKUON} conv={conv} onTap={tap} />
         </>
       )}
+      <KanaQuiz open={quizOpen} onOpenChange={setQuizOpen} script={script} />
     </div>
   )
 }

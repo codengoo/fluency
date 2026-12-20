@@ -138,6 +138,9 @@ export const DAKUON: string[][] = [
   ['ぱ', 'ぴ', 'ぷ', 'ぺ', 'ぽ'],
 ]
 
+/** Romaji trong bảng chữ cái: を viết "wo" (cách học quen thuộc) dù đọc như お. */
+export const kanaRomaji = (c: string) => (c === 'を' || c === 'ヲ' ? 'wo' : toRomaji(c))
+
 export const toKatakana = (text: string) => text.replace(/[ぁ-ゖ]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60))
 
 // ───────────── Đọc to ─────────────

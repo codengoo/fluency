@@ -304,3 +304,18 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Thanh đếm ngược của Quiz kana (chế độ tính giờ): co dần từ phải sang trái, gần hết giờ chuyển đỏ. */
+@keyframes kana-timer {
+    0% {
+        transform: scaleX(1);
+        background-color: var(--brand);
+    }
+    65% {
+        background-color: var(--brand);
+    }
+    100% {
+        transform: scaleX(0);
+        background-color: #ef4444;
+    }
+}
